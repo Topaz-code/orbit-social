@@ -1,0 +1,262 @@
+{
+  "bounding_box": {
+    "min_z_sole_m": 0.0,
+    "max_z_skull_crown_m": 1.74,
+    "max_z_hair_cap_m": 1.7625,
+    "x_span_m": [
+      -0.4994,
+      0.4994
+    ],
+    "y_span_m": [
+      -0.1522,
+      0.2445
+    ]
+  },
+  "total_vertices": 4276,
+  "total_triangles": 7610,
+  "total_ngons": 0,
+  "character_materials_count": 8,
+  "bones_count": 26,
+  "objects": [
+    {
+      "collection": "Body",
+      "object": "Body_Arms_Hands",
+      "material": "Mat_Skin",
+      "shading": "Auto-Smooth (45\u00b0)",
+      "verts": 312,
+      "quads": 276,
+      "tri_faces": 16,
+      "ngons": 0,
+      "triangles": 568,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Eyebrows",
+      "material": "Mat_Hair",
+      "shading": "Flat",
+      "verts": 50,
+      "quads": 24,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 48,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Eyes",
+      "material": "Mat_Eyes",
+      "shading": "Auto-Smooth (45\u00b0)",
+      "verts": 30,
+      "quads": 16,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 32,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Head",
+      "material": "Mat_Skin",
+      "shading": "Auto-Smooth (48\u00b0)",
+      "verts": 233,
+      "quads": 217,
+      "tri_faces": 10,
+      "ngons": 0,
+      "triangles": 444,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Legs_Feet",
+      "material": "Mat_Skin",
+      "shading": "Auto-Smooth (45\u00b0)",
+      "verts": 272,
+      "quads": 236,
+      "tri_faces": 16,
+      "ngons": 0,
+      "triangles": 488,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Torso",
+      "material": "Mat_Skin",
+      "shading": "Auto-Smooth (48\u00b0)",
+      "verts": 62,
+      "quads": 58,
+      "tri_faces": 4,
+      "ngons": 0,
+      "triangles": 120,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Cape",
+      "object": "Cape_Cloak",
+      "material": "Mat_CapeScarf",
+      "shading": "Flat",
+      "verts": 512,
+      "quads": 494,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 988,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Bandages",
+      "material": "Mat_Bandages",
+      "shading": "Flat",
+      "verts": 420,
+      "quads": 360,
+      "tri_faces": 8,
+      "ngons": 0,
+      "triangles": 728,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Belt_Straps",
+      "material": "Mat_Leather",
+      "shading": "Flat",
+      "verts": 284,
+      "quads": 252,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 504,
+      "merged_verts": 8
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_LeftGlove",
+      "material": "Mat_DarkCloth",
+      "shading": "Flat",
+      "verts": 40,
+      "quads": 28,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 56,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Pants",
+      "material": "Mat_DarkCloth",
+      "shading": "Flat",
+      "verts": 306,
+      "quads": 294,
+      "tri_faces": 12,
+      "ngons": 0,
+      "triangles": 600,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_SandalStraps",
+      "material": "Mat_Leather",
+      "shading": "Flat",
+      "verts": 80,
+      "quads": 60,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 120,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Sandals",
+      "material": "Mat_DarkCloth",
+      "shading": "Flat",
+      "verts": 244,
+      "quads": 204,
+      "tri_faces": 8,
+      "ngons": 0,
+      "triangles": 416,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Scarf",
+      "material": "Mat_CapeScarf",
+      "shading": "Flat",
+      "verts": 154,
+      "quads": 140,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 280,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Tunic",
+      "material": "Mat_Tunic",
+      "shading": "Flat",
+      "verts": 465,
+      "quads": 392,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 784,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Clothing",
+      "object": "Clothing_Undershirt",
+      "material": "Mat_DarkCloth",
+      "shading": "Flat",
+      "verts": 120,
+      "quads": 94,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 188,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Hair",
+      "object": "Hair_PaintedScalp",
+      "material": "Mat_Hair",
+      "shading": "Auto-Smooth (48\u00b0)",
+      "verts": 104,
+      "quads": 85,
+      "tri_faces": 2,
+      "ngons": 0,
+      "triangles": 172,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Props",
+      "object": "Props_BeltKnot_Tassels",
+      "material": "Mat_Bandages",
+      "shading": "Flat",
+      "verts": 232,
+      "quads": 216,
+      "tri_faces": 12,
+      "ngons": 0,
+      "triangles": 444,
+      "merged_verts": 8
+    },
+    {
+      "collection": "Props",
+      "object": "Props_BeltPouches",
+      "material": "Mat_Leather",
+      "shading": "Flat",
+      "verts": 192,
+      "quads": 160,
+      "tri_faces": 0,
+      "ngons": 0,
+      "triangles": 320,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Props",
+      "object": "Props_ScrollCase",
+      "material": "Mat_Leather",
+      "shading": "Flat",
+      "verts": 164,
+      "quads": 153,
+      "tri_faces": 4,
+      "ngons": 0,
+      "triangles": 310,
+      "merged_verts": 0
+    }
+  ]
+}

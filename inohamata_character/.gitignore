@@ -1,0 +1,14 @@
+# Blender autosave backups
+*.blend1
+*.blend2
+
+# Heavy regenerable build outputs (published to Google Drive). All of these are
+# recreated by running scripts/phase1..phase7 in order.
+exports/*.blend
+exports/*.glb
+exports/*.zip
+renders/*.png
+
+# Python cache
+__pycache__/
+*.pyc
