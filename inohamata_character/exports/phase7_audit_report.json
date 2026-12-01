@@ -2,18 +2,18 @@
   "bounding_box": {
     "min_z_sole_m": 0.0,
     "max_z_skull_crown_m": 1.74,
-    "max_z_hair_cap_m": 1.8881,
+    "max_z_hair_cap_m": 1.7929,
     "x_span_m": [
       -0.4994,
       0.4994
     ],
     "y_span_m": [
-      -0.1889,
-      0.2445
+      -0.1522,
+      0.2701
     ]
   },
-  "total_vertices": 4900,
-  "total_triangles": 8828,
+  "total_vertices": 4894,
+  "total_triangles": 8778,
   "total_ngons": 0,
   "character_materials_count": 8,
   "bones_count": 26,
@@ -76,6 +76,18 @@
       "tri_faces": 16,
       "ngons": 0,
       "triangles": 488,
+      "merged_verts": 0
+    },
+    {
+      "collection": "Body",
+      "object": "Body_Nose",
+      "material": "Mat_Skin",
+      "shading": "Auto-Smooth (48\u00b0)",
+      "verts": 12,
+      "quads": 6,
+      "tri_faces": 1,
+      "ngons": 0,
+      "triangles": 13,
       "merged_verts": 0
     },
     {
@@ -214,13 +226,13 @@
       "collection": "Hair",
       "object": "Hair_PaintedScalp",
       "material": "Mat_Hair",
-      "shading": "Auto-Smooth (48\u00b0)",
-      "verts": 664,
-      "quads": 85,
-      "tri_faces": 1100,
+      "shading": "Flat",
+      "verts": 646,
+      "quads": 140,
+      "tri_faces": 927,
       "ngons": 0,
-      "triangles": 1270,
-      "merged_verts": 15
+      "triangles": 1207,
+      "merged_verts": 5
     },
     {
       "collection": "Props",

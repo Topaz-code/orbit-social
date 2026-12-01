@@ -54,8 +54,10 @@ def build_head_and_neck(mats):
         {"z": 1.540, "cy":  0.010, "rx": 0.063, "ry_f": 0.079, "ry_b": 0.084, "front_pt": 0.002,  "mouth_in": 0.0032},
         # Upper lip (Z=1.550)
         {"z": 1.550, "cy":  0.010, "rx": 0.067, "ry_f": 0.082, "ry_b": 0.089, "front_pt": 0.005,  "mouth_in": 0.0},
-        # Nose tip & cheekbone base (Z=1.568) - crisp anime nose peak at Y = 0.010 - 0.082 - 0.018 = -0.090!
-        {"z": 1.568, "cy":  0.011, "rx": 0.072, "ry_f": 0.083, "ry_b": 0.095, "front_pt": 0.018,  "mouth_in": 0.0, "cheek": True},
+        # Nose tip & cheekbone base (Z=1.568) - crisp anime nose peak. Pushed further forward than
+        # the original 0.018: at 1:1 with the sheet the profile nose barely broke the silhouette,
+        # which is most of why the face read flat.
+        {"z": 1.568, "cy":  0.011, "rx": 0.072, "ry_f": 0.083, "ry_b": 0.095, "front_pt": 0.027,  "mouth_in": 0.0, "cheek": True},
         # Mid nose bridge / infraorbital (Z=1.588)
         {"z": 1.588, "cy":  0.012, "rx": 0.075, "ry_f": 0.081, "ry_b": 0.100, "front_pt": 0.010,  "mouth_in": 0.0, "eye_socket": True},
         # Eye center / glabella (Z=1.605)
@@ -244,7 +246,43 @@ def build_eyes_and_brows(mats):
 
     brows_obj = mu.create_mesh_object("Body_Eyebrows", bm_brows, "Body", mat=mats["Mat_Hair"], auto_smooth_deg=None)
     bm_brows.free()
-    return eyes_obj, brows_obj
+
+    # Nose: a small wedge on the centreline so the 3/4 and profile views read as an anime face
+    # rather than a blank curve. Sits under the brow ridge and above the mouth.
+    bm_nose = bmesh.new()
+    uv_n = bm_nose.loops.layers.uv.new("UVMap")
+    nose_rows = [
+        # (z, half_w, y)
+        (1.6060, 0.0090, -0.0715),   # bridge, tucked into the face
+        (1.5820, 0.0115, -0.0800),   # mid bridge
+        (1.5680, 0.0135, -0.0895),   # tip
+        (1.5600, 0.0150, -0.0855),   # underside of the tip
+    ]
+    nrows = []
+    for (z, hw, y) in nose_rows:
+        l = bm_nose.verts.new((-hw, y + 0.0035, z))
+        m_ = bm_nose.verts.new((0.0, y - 0.0018, z))
+        r = bm_nose.verts.new((hw, y + 0.0035, z))
+        nrows.append((l, m_, r))
+    for i in range(len(nrows) - 1):
+        a, b = nrows[i], nrows[i + 1]
+        for j in (0, 1):
+            try:
+                f = bm_nose.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+            except ValueError:
+                continue
+            for l_ in f.loops:
+                l_[uv_n].uv = (0.125, 0.57)
+    # close the underside
+    try:
+        f = bm_nose.faces.new(nrows[-1])
+        for l_ in f.loops:
+            l_[uv_n].uv = (0.125, 0.545)
+    except ValueError:
+        pass
+    nose_obj = mu.create_mesh_object("Body_Nose", bm_nose, "Body", mat=mats["Mat_Skin"], auto_smooth_deg=48.0)
+    bm_nose.free()
+    return eyes_obj, brows_obj, nose_obj
 
 
 def build_torso(mats):

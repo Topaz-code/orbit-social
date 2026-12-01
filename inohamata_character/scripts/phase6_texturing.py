@@ -194,8 +194,8 @@ def generate_512_atlas():
     for pad_box in ((0.955, 0.75, 1.00, 1.00), (0.25, 0.75, 0.295, 1.00)):
         bx = rect_uv_to_pil(pad_box[0], pad_box[1], pad_box[2], pad_box[3], S)
         arr[bx[1]:bx[3], bx[0]:bx[2]] = hex_rgb("#171B18")
-    b_eye    = fill_uv_box(0.25, 0.75, 0.50, 1.00, "#E2A982", brush_amp=2, seed=12)
-    b_skin   = fill_uv_box(0.00, 0.50, 0.25, 0.75, "#E2A982", brush_amp=3, seed=13)
+    b_eye    = fill_uv_box(0.25, 0.75, 0.50, 1.00, "#F2C69E", brush_amp=2, seed=12)
+    b_skin   = fill_uv_box(0.00, 0.50, 0.25, 0.75, "#F2C69E", brush_amp=3, seed=13)
     b_band   = fill_uv_box(0.25, 0.50, 0.50, 0.75, "#D9D0BA", brush_amp=5, seed=14)
     b_tunic  = fill_uv_box(0.00, 0.25, 0.25, 0.50, "#4C5A36", brush_amp=6, seed=15)
     b_dark   = fill_uv_box(0.25, 0.25, 0.50, 0.50, "#26262B", brush_amp=5, seed=16)
@@ -269,63 +269,8 @@ def generate_512_atlas():
         draw.line([(hl, ht + row), (hr - 1, ht + row)],
                   fill=tuple(min(255, int(c * k)) for c in HAIR_MID))
 
-    # (b) SHAVED UNDERCUT.
-    #     u = azimuth (0 / 1 = centre back seam, 0.125 = front centreline, 0.0625 / 0.1875 = temples,
-    #     0.25 = character's left temple). The reference shaves the whole nape and both temples below
-    #     a clean line, leaving the swirl on bare skin, and keeps the long mop above it.
-    #     v = 0 at the hairline -> 1 at the crown.
-    def undercut_top(uf):
-        """Height of the undercut boundary: 0 where the hair is long, 1 where it is shaved."""
-        # distance from the centre-back seam, in u (0 at the seam)
-        d_back = min(uf, 1.0 - uf)
-        # the undercut sweeps up steeply behind the ears and is lowest at the centre back
-        band = 0.205                                   # angular half-width of the shaved zone
-        # The reference shaves high at the back (well above the occiput) and sweeps down to the
-        # sideburn in front of the ear, so the boundary is high at the seam and falls toward the
-        # temple. Steeper curve = crisper line when wrapped onto the dome.
-        f = min(1.0, d_back / band)
-        return 0.62 - 0.30 * (f ** 0.55)
-
-    for col in range(int(hw)):
-        uf = col / max(1.0, hw)
-        d_back = min(uf, 1.0 - uf)
-        if d_back > 0.205:                              # front of the head: never shaved
-            continue
-        v_top = undercut_top(uf)
-        y0 = int(hb - hh * v_top)
-        for y in range(y0, hb):
-            f = (y - y0) / max(1.0, (hb - y0))
-            mix = min(1.0, 0.35 + f * 1.05)
-            base = tuple(int(HAIR_DARK[k] * (1 - mix) + STUBBLE[k] * mix) for k in range(3))
-            draw.point((hl + col, y), fill=base)
-        # crisp shaved edge: a slightly darker hairline stroke just above the boundary
-        y_edge = max(ht, y0 - 2)
-        draw.line([(hl + col, y_edge), (hl + col, min(hb - 1, y0 + 1))], fill=STUBBLE_DK)
-
-    # stubble grain: short follicle flecks over the whole shaved zone
-    rng_h = np.random.default_rng(303)
-    for _ in range(4200):
-        uf = float(rng_h.random())
-        d_back = min(uf, 1.0 - uf)
-        if d_back > 0.205:
-            continue
-        if float(rng_h.random()) > 0.20 + 0.75 * (1.0 - d_back / 0.205):
-            continue
-        x = int(hl + hw * uf)
-        y = int(hb - hh * float(rng_h.random()) * undercut_top(uf))
-        c = STUBBLE_DK if float(rng_h.random()) < 0.5 else STUBBLE_HI
-        draw.point((x, y), fill=c)
-        if float(rng_h.random()) < 0.30:
-            draw.point((x, min(hb - 1, y + 1)), fill=c)
-
-    # carve two shallow grooves that read as combed-back shaved hair
-    for gu in (0.045, 0.078, 0.925, 0.972):
-        pts = []
-        for k in range(9):
-            f = k / 8.0
-            vv = 0.04 + 0.28 * f
-            pts.append((hl + hw * (gu + 0.010 * math.sin(f * 3.0)), hb - hh * vv))
-        draw_smooth_vine(draw, pts, 2.2, 0.8, STUBBLE_DK)
+    # (b) SHAVED UNDERCUT - painted in pass (e3) at the very end, because the strand and tip
+    #     passes below run over the whole tile and paint straight over it.
 
     # (c) Green strand highlights, sweeping up toward the crown.
     #     The atlas v axis now serves two consumers: the dome (v 0.76 hairline -> 0.99 crown) and the
@@ -412,22 +357,92 @@ def generate_512_atlas():
     poly = [hair_px(0.300, 0.00), hair_px(0.700, 0.00)] + [hair_px(u, v) for (u, v) in reversed(edge)]
     draw.polygon(poly, fill=HAIR_DARK)
 
-    # (e) Carved stone-grey SPIRAL / SWIRL curls on the shaved undercut (matches the Back View!).
-    #     These sit on the shaved band, i.e. low v at the back-of-head azimuths.
-    for su, sv, rad, turns, sdeg, dsg in [
-        (0.035, 0.180, 0.055, 1.35, 190, 1),
-        (0.100, 0.330, 0.042, 1.25, 10, -1),
-        (0.062, 0.090, 0.034, 1.20, 170, 1),
-        (0.952, 0.190, 0.048, 1.30, 20, -1),
-        (0.905, 0.320, 0.036, 1.20, 340, -1),
-    ]:
-        cx_s, cy_s = hair_px(su, sv)
-        draw_spiral_tendril(draw, cx_s, cy_s, hw * rad, turns, sdeg, dsg, 3.0, SWIRL_COL, leaf_tip=True)
-
+    # (e) swirls are painted in pass (e3) with the undercut band.
     # (f) Short sideburn wedges surviving on both temples (u = 0.25 / 0.75)
     for u_t in (0.25, 0.75):
         draw.polygon([hair_px(u_t - 0.018, 0.40), hair_px(u_t + 0.018, 0.40),
                       hair_px(u_t + 0.010, 0.16), hair_px(u_t - 0.004, 0.14)], fill=HAIR_DARK)
+
+    # (e3) SHAVED UNDERCUT + CARVED SWIRL - final hair pass.
+    #      This has to run AFTER the strand / tip / fringe passes above, because those paint over
+    #      the whole tile. It was previously drawn first and then completely covered, which is why
+    #      the undercut never appeared on the model no matter how the geometry was arranged.
+    #
+    #      The UV contract from phase 4 is:  u = azimuth with 0.125 at the FRONT centreline and
+    #      0 / 0.25 at the BACK seam, so the shaved zone is the two strips either side of the seam.
+    #      v = 0 at the hairline, 1 at the crown.
+    # UV contract from phase 4's cap: uf is the fraction across the tile, with the FRONT
+    # centreline at uf = 0.5 and the BACK seam at uf = 0 / 1. The sides of the head (above the
+    # ears, where the reference actually shaves) are therefore uf = 0.25 and 0.75 — not the seam.
+    # The first two attempts painted the seam, which is the nape, and the nape is hidden by the
+    # scarf, which is why the undercut never showed.
+    NAPE_HALF = 0.075          # narrow: just the patch above each ear and the nape between them
+    V_LINE = 0.20              # shallow: well under the lock line, so it cannot reach the crown
+
+    def undercut_v(uf):
+        """Boundary of the shaved band: highest over the ears, fading out toward the nape."""
+        # distance from the nearest SIDE (uf 0.25 / 0.75)
+        d_side = min(abs(uf - 0.25), abs(uf - 0.75))
+        f = min(1.0, d_side / NAPE_HALF)
+        return V_LINE * (1.0 - 0.60 * (f ** 1.2))
+
+    SH_STUB   = hex_rgb("#7C6E5C")   # shaved hair, lighter than the hair mass
+    SH_STUB_D = hex_rgb("#5B5041")
+    SH_SKIN_T = hex_rgb("#C09B78")   # skin showing through at the very bottom
+    SH_EDGE   = hex_rgb("#20231F")   # crisp hairline where the long hair meets the shave
+
+    for col in range(int(hw)):
+        uf = col / max(1.0, hw - 1)
+        d = min(uf, 1.0 - uf)
+        if abs(uf - 0.5) < 0.15:       # the front of the head is never shaved
+            continue
+        v_top = undercut_v(uf)
+        y0 = int(hb - hh * v_top)
+        for y in range(max(ht, y0), hb):
+            f = (y - y0) / max(1.0, (hb - y0))          # 0 at the line -> 1 at the hairline
+            col_c = tuple(int(SH_STUB[k] * (1 - f) + SH_SKIN_T[k] * f) for k in range(3))
+            draw.point((hl + col, y), fill=col_c)
+        # crisp hairline stroke along the boundary
+        for yy in (y0 - 1, y0):
+            if ht <= yy < hb:
+                draw.point((hl + col, yy), fill=SH_EDGE)
+
+    # stubble follicle grain across the shaved band
+    rng_u = np.random.default_rng(4242)
+    for _ in range(2600):
+        uf = float(rng_u.random())
+        if abs(uf - 0.5) < 0.15:
+            continue
+        vv = float(rng_u.random()) * undercut_v(uf)
+        x = int(hl + hw * uf)
+        y = int(hb - hh * vv)
+        if not (ht <= y < hb):
+            continue
+        c = SH_STUB_D if float(rng_u.random()) < 0.55 else hex_rgb("#8E7F69")
+        draw.point((x, y), fill=c)
+
+    # the carved swirl, sitting in the middle of the shaved patch on both sides of the seam.
+    # Drawn as an Archimedean spiral with a tapered stroke, in a lighter stone tone.
+    SWIRL = hex_rgb("#B9AC93")
+    for sign in (1.0, -1.0):
+        cx_u = 0.250 if sign > 0 else 0.750
+        cx_v = 0.095
+        pts = []
+        for k in range(46):
+            t = k / 45.0
+            ang = t * 2.0 * math.pi * 1.55
+            rad = 0.0018 + 0.0110 * t
+            uu = cx_u + sign * rad * math.cos(ang)
+            vv = cx_v + rad * math.sin(ang) * 0.85
+            pts.append(hair_px(uu, vv))
+        draw_smooth_vine(draw, pts, 1.4, 3.2, SWIRL)
+        # short tail flick leaving the spiral
+        tail = []
+        for k in range(12):
+            t = k / 11.0
+            tail.append(hair_px(cx_u + sign * (0.033 + 0.016 * t),
+                                cx_v + 0.028 - 0.010 * t + 0.004 * math.sin(t * 4.0)))
+        draw_smooth_vine(draw, tail, 2.6, 0.8, SWIRL)
 
     # -------------------------------------------------------------------------
     # 2. ALMOND GREEN EYE [0.25, 0.75, 0.50, 1.00] (Checklist #2 & "EYE DETAIL" panel!)
@@ -781,7 +796,7 @@ def remap_all_uvs_to_atlas():
                                max(0.545, min(0.715, 0.645 + 0.075 * ((vco.z - 1.41) / 0.33))))
 
     # Other skin objects -> plain warm skin region [0.02, 0.64, 0.10, 0.73]
-    for oname in ("Body_Torso", "Body_Arms_Hands", "Body_Legs_Feet"):
+    for oname in ("Body_Torso", "Body_Arms_Hands", "Body_Legs_Feet", "Body_Nose"):
         remap_uv_box_linear(bpy.data.objects[oname], 0.02, 0.65, 0.09, 0.73)
 
     # 2. Body_Eyes -> [0.26, 0.76, 0.49, 0.99] (each eye already spans [0..1]x[0..1]!)

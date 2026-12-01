@@ -222,24 +222,22 @@ def build_neck_scarf(mats):
     N = 14
     fold_profiles = [
         # (z_front, z_back, rx, ry_f, ry_b, cy)
-        # A neck cowl measured off ref_front.png. Two things matter for the "long neck" read:
-        #   1) the cloth must be SHORT and WIDE at the base, and
-        #   2) the top opening must CLOSE IN around the neck (r=0.068) instead of staying nearly as
-        #      wide as the base. The old stack ended with a 0.094 opening around a 0.048 neck, so
-        #      you looked down into a wide well and the bare neck above it read as far too long.
-        # The back edge rides ~30 mm higher so the cowl closes over the nape to the hairline,
-        # exactly as drawn in ref_back.png, without rising into the jaw in front.
-        (1.392, 1.398, 0.100, 0.084, 0.086, 0.010),  # Inward-rolled bottom lip
-        (1.396, 1.414, 0.124, 0.104, 0.114, 0.011),  # Widest fold, resting on the shoulders
-        (1.400, 1.428, 0.121, 0.102, 0.113, 0.012),  # Fold 1 crest
-        (1.412, 1.440, 0.113, 0.096, 0.108, 0.012),  # Crease 1
-        (1.424, 1.456, 0.106, 0.091, 0.103, 0.013),  # Fold 2 crest
-        (1.436, 1.472, 0.096, 0.084, 0.096, 0.013),  # Crease 2
-        (1.456, 1.492, 0.082, 0.074, 0.086, 0.014),  # Fold 3 crest
-        (1.470, 1.506, 0.074, 0.068, 0.078, 0.014),  # Crease 3
-        (1.492, 1.524, 0.069, 0.064, 0.070, 0.014),  # Top rim: under the jaw in front, at the hairline behind
-        (1.488, 1.518, 0.058, 0.054, 0.062, 0.014),  # Inner rolled lip against the neck
-        (1.470, 1.506, 0.050, 0.047, 0.054, 0.013),  # Deep inner shadow collar
+        # A draped cowl measured off ref_front.png: it rises from the collarbone to just under the
+        # jaw, and — crucially — it is not a cylinder. The reference has a wide soft mass resting on
+        # the chest that gathers inward toward the chin, with the front-left fold dipping lower than
+        # the rest. The old profile stacked 11 near-identical rings 30 mm apart, which read as three
+        # hard bands; the spacing and radius steps below are irregular and much larger.
+        (1.300, 1.334, 0.126, 0.104, 0.108, 0.012),  # Spread over the chest / shoulder blades
+        (1.316, 1.352, 0.132, 0.110, 0.116, 0.012),  # Widest fold, resting on the shoulders
+        (1.334, 1.376, 0.126, 0.106, 0.116, 0.013),  # Crease under the first roll
+        (1.356, 1.402, 0.114, 0.098, 0.110, 0.013),  # Fold 2 crest
+        (1.380, 1.428, 0.100, 0.088, 0.101, 0.014),  # Crease 2
+        (1.408, 1.456, 0.086, 0.078, 0.091, 0.014),  # Fold 3 crest
+        (1.434, 1.478, 0.076, 0.070, 0.081, 0.014),  # Crease 3
+        (1.462, 1.502, 0.069, 0.064, 0.072, 0.014),  # Top roll
+        (1.486, 1.524, 0.064, 0.060, 0.067, 0.014),  # Rim: under the jaw in front, hairline behind
+        (1.480, 1.516, 0.055, 0.051, 0.058, 0.014),  # Inner rolled lip against the neck
+        (1.462, 1.500, 0.049, 0.046, 0.052, 0.013),  # Deep inner shadow collar
     ]
 
     rings = []

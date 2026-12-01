@@ -41,7 +41,9 @@ AUTO_SMOOTH_OBJECTS = {
     "Body_Torso": 48.0,
     "Body_Arms_Hands": 45.0,
     "Body_Legs_Feet": 45.0,
-    "Hair_PaintedScalp": 48.0,
+    "Body_Nose": 48.0,
+    # Hair is deliberately flat-shaded: the locks are flat shards and smoothing turns the whole
+    # mop into one soft blob, destroying the layered read.
 }
 
 
