@@ -97,37 +97,227 @@ def head_section(z):
     return t[-1][1], t[-1][2], t[-1][3], t[-1][4]
 
 
-HAIR_CROWN_Z = 1.7620     # fluffy hair crown (22 mm of hair volume above the skull)
-
-# Deliberate pointed hair silhouette: (azimuth, extra height above the smooth dome)
-SPIKE_PROFILE = [
-    (-2.75, 0.014), (-2.05, 0.016), (-1.35, 0.014), (-0.70, 0.012),
-    (0.05, 0.014), (0.75, 0.013), (1.35, 0.014), (2.05, 0.016), (2.75, 0.014),
-]
+HAIR_CROWN_Z = 1.7800     # tallest spiky lock tip (skull crown 1.740 + spiky hair volume)
+HAIR_DOME_Z  = 1.7400     # skull crown: the dome's own UV v = 1 reference (locks go above this)
 
 
-def spike_lift(az):
-    """Small raised locks around the crown so the painted mass reads as anime hair, not a helmet."""
-    a = ((az + math.pi) % (2.0 * math.pi)) - math.pi
-    for i in range(len(SPIKE_PROFILE) - 1):
-        a0, h0 = SPIKE_PROFILE[i]
-        a1, h1 = SPIKE_PROFILE[i + 1]
-        if a0 <= a <= a1:
-            f = (a - a0) / (a1 - a0)
-            return h0 + (h1 - h0) * (0.5 - 0.5 * math.cos(math.pi * f))
-    return 0.026
+# ---------------------------------------------------------------------------------------------
+# SPIKY ANIME HAIR
+# ---------------------------------------------------------------------------------------------
+# The sheet's hair is spiky: dense pointed locks radiating from the crown, a long asymmetric
+# fringe sweeping down over the character's LEFT eye (+X), shorter layered locks across the
+# forehead, pointed sideburn wedges, and a shaved undercut at the nape / around the ears with the
+# carved spiral showing through. This replaces the old smooth painted cap.
+#
+# Geometry = a dome "base" (skull polygons pushed out, so the skull can never poke through) plus a
+# fan of chunky flat-shaded WEDGE locks. Each lock is a small quad patch sitting on the dome that
+# tapers to a single point standing off the surface, so it reads as a solid pointed tuft rather
+# than a sheet. Lock base verts sample the atlas ROOT band and the tip samples the TIP band, so the
+# painted strands read as hair growing out of the mass.
+
+HAIR_ROOT = Vector((0.0, 0.020, 1.678))     # spike convergence point
+
+
+def hair_uv_bands():
+    """Atlas v values for the lock root band and lock tip band."""
+    return 0.782, 0.958
+
+
+# (az_deg, z_root, half_w_m, back_w_m, len_m, out, up, twist_deg)
+#   az      : 0 = front centre, + = character's LEFT (+X), +-180 = back
+#   z_root  : height of the lock base on the dome
+#   half_w  : tangential half-width of the lock base
+#   back_w  : how far up the dome the base quad reaches
+#   len/out/up : tip offset — `out` radial, `up` vertical (negative = hangs down)
+#
+# The reference hair is a big shaggy anime mop: long pointed locks that flare well OUTSIDE the
+# skull silhouette, a heavy side-swept fringe hanging over the brow, and a shaved undercut at the
+# right temple / nape. Locks are therefore long, wide at the root and strongly outward-angled,
+# rather than short spikes standing up off a smooth cap.
+LOCK_SPECS = []
+
+
+def _add_locks(tier):
+    LOCK_SPECS.extend(tier)
+
+
+# TIER 1 - the big side-swept FRINGE. Long locks that hang DOWN over the forehead and brow,
+# swept across to the character's LEFT (+X) exactly as drawn on the sheet.
+_add_locks([
+    (-46, 1.694, 0.032, 0.030, 0.098, 0.52, -0.80,  24),
+    (-35, 1.700, 0.034, 0.032, 0.116, 0.54, -0.84,  20),
+    (-24, 1.706, 0.035, 0.033, 0.134, 0.56, -0.88,  15),
+    (-13, 1.710, 0.036, 0.034, 0.172, 0.60, -0.99,  10),
+    ( -2, 1.712, 0.036, 0.034, 0.177, 0.64, -0.99,   4),
+    (  9, 1.710, 0.035, 0.033, 0.172, 0.66, -0.99,  -3),
+    ( 20, 1.704, 0.034, 0.032, 0.120, 0.62, -0.86, -10),
+    ( 31, 1.696, 0.032, 0.030, 0.100, 0.54, -0.84, -17),
+    ( 42, 1.686, 0.030, 0.028, 0.080, 0.50, -0.82, -24),
+])
+
+# TIER 2 - second fringe layer set higher and staggered between the tier-1 locks
+_add_locks([
+    (-40, 1.722, 0.030, 0.026, 0.078, 0.66, -0.58,  26),
+    (-18, 1.730, 0.031, 0.027, 0.090, 0.72, -0.54,  16),
+    (  4, 1.732, 0.031, 0.027, 0.092, 0.74, -0.52,   2),
+    ( 26, 1.726, 0.030, 0.026, 0.082, 0.70, -0.54, -14),
+    ( 46, 1.716, 0.028, 0.024, 0.070, 0.66, -0.56, -26),
+])
+
+# TIER 2b - a flat middle layer lying directly on the forehead, closing the gap between the long
+# tier-1 curtain and the tier-2 locks so no bare dome reads between the fringe points.
+_add_locks([
+    (-44, 1.706, 0.034, 0.022, 0.048, 0.30, -0.72,  20),
+    (-30, 1.712, 0.035, 0.022, 0.056, 0.32, -0.74,  15),
+    (-15, 1.716, 0.036, 0.022, 0.062, 0.34, -0.76,   8),
+    (  0, 1.718, 0.036, 0.022, 0.062, 0.36, -0.76,   0),
+    ( 15, 1.714, 0.035, 0.022, 0.056, 0.34, -0.76,  -8),
+    ( 30, 1.708, 0.034, 0.022, 0.050, 0.32, -0.74, -16),
+    ( 44, 1.700, 0.032, 0.022, 0.042, 0.30, -0.72, -22),
+])
+
+# TIER 3 - temple / ear-level locks flaring out and down (they break the skull silhouette)
+_add_locks([
+    ( 58, 1.690, 0.026, 0.024, 0.070, 0.78, -0.60, -12),
+    ( 70, 1.664, 0.025, 0.023, 0.062, 0.84, -0.56,  -8),
+    ( 82, 1.632, 0.022, 0.020, 0.050, 0.88, -0.50,  -4),
+    (-58, 1.694, 0.026, 0.024, 0.072, 0.78, -0.60,  12),
+    (-70, 1.670, 0.025, 0.023, 0.064, 0.84, -0.56,   8),
+    (-82, 1.638, 0.022, 0.020, 0.050, 0.88, -0.50,   4),
+])
+
+# TIER 3b - MID-DOME layer. These lie at a shallow angle over the smooth part of the dome between
+# the fringe and the crown, so the whole hair mass reads as layered locks instead of a bald cap.
+_add_locks([
+    (-84, 1.748, 0.032, 0.024, 0.040, 0.62, -0.16,  16),
+    (-62, 1.752, 0.034, 0.024, 0.046, 0.58, -0.10,  12),
+    (-40, 1.755, 0.035, 0.024, 0.050, 0.55, -0.06,   7),
+    (-17, 1.758, 0.035, 0.024, 0.052, 0.54, -0.02,   2),
+    (  6, 1.757, 0.035, 0.024, 0.050, 0.54, -0.06,  -4),
+    ( 29, 1.754, 0.035, 0.024, 0.048, 0.56, -0.08, -10),
+    ( 52, 1.750, 0.033, 0.024, 0.044, 0.60, -0.12, -16),
+    ( 74, 1.746, 0.032, 0.024, 0.040, 0.62, -0.16, -20),
+])
+
+# TIER 3c - a second mid-dome layer, staggered higher and between the first
+_add_locks([
+    (-108, 1.760, 0.032, 0.022, 0.044, 0.58,  0.02,  22),
+    (-74, 1.764, 0.034, 0.022, 0.048, 0.52,  0.06,  16),
+    (-44, 1.766, 0.035, 0.022, 0.052, 0.48,  0.10,  10),
+    (-14, 1.768, 0.035, 0.022, 0.052, 0.46,  0.12,   3),
+    ( 17, 1.766, 0.035, 0.022, 0.050, 0.48,  0.10,  -6),
+    ( 48, 1.763, 0.034, 0.022, 0.048, 0.52,  0.06, -12),
+    ( 80, 1.759, 0.032, 0.022, 0.044, 0.56,  0.02, -18),
+])
+
+# TIER 4 - crown locks standing up and out, the main body of the mop
+_add_locks([
+    (-92, 1.714, 0.030, 0.028, 0.070, 0.94,  0.34,  20),
+    (-74, 1.722, 0.032, 0.030, 0.080, 0.90,  0.42,  16),
+    (-56, 1.730, 0.033, 0.031, 0.088, 0.86,  0.50,  11),
+    (-38, 1.736, 0.034, 0.032, 0.094, 0.80,  0.58,   7),
+    (-20, 1.740, 0.034, 0.032, 0.098, 0.76,  0.64,   3),
+    (  1, 1.742, 0.034, 0.032, 0.096, 0.74,  0.66,  -2),
+    ( 22, 1.738, 0.034, 0.032, 0.092, 0.78,  0.62,  -7),
+    ( 42, 1.732, 0.033, 0.031, 0.086, 0.84,  0.54, -12),
+    ( 62, 1.724, 0.032, 0.030, 0.078, 0.88,  0.46, -17),
+    ( 80, 1.716, 0.030, 0.028, 0.070, 0.92,  0.38, -22),
+])
+
+# TIER 5 - apex cluster: the tallest points of the mop
+_add_locks([
+    (-136, 1.726, 0.032, 0.028, 0.084, 0.60,  0.72,  26),
+    (-116, 1.732, 0.033, 0.029, 0.090, 0.64,  0.74,  22),
+    ( -96, 1.738, 0.034, 0.030, 0.094, 0.68,  0.76,  17),
+    (-158, 1.718, 0.031, 0.028, 0.078, 0.58,  0.68,  20),
+    (-178, 1.710, 0.030, 0.027, 0.072, 0.56,  0.66,  10),
+    ( 158, 1.716, 0.031, 0.028, 0.076, 0.58,  0.68, -18),
+    ( 138, 1.724, 0.032, 0.029, 0.082, 0.60,  0.72, -24),
+    ( 116, 1.730, 0.033, 0.029, 0.088, 0.64,  0.74, -20),
+])
+
+# TIER 5b - BACK CURTAIN. The reference back is a smooth fall of long strands, not overlapping
+# shingles: a few LONG locks that start high on the crown, hug the skull (small `out`) and hang
+# down past the occiput to end in points just above the shaved nape band.
+_add_locks([
+    (-176, 1.700, 0.030, 0.030, 0.104, 0.16, -1.00,  6),
+    (-166, 1.706, 0.031, 0.031, 0.116, 0.18, -1.00,  8),
+    (-156, 1.710, 0.032, 0.032, 0.124, 0.20, -1.00, 10),
+    (-146, 1.712, 0.032, 0.032, 0.126, 0.22, -1.00, 12),
+    (-136, 1.710, 0.032, 0.032, 0.122, 0.22, -1.00, 13),
+    (-126, 1.706, 0.031, 0.031, 0.114, 0.20, -1.00, 14),
+    ( 126, 1.706, 0.031, 0.031, 0.114, 0.20, -1.00, -14),
+    ( 136, 1.710, 0.032, 0.032, 0.122, 0.22, -1.00, -13),
+    ( 146, 1.712, 0.032, 0.032, 0.126, 0.22, -1.00, -12),
+    ( 156, 1.710, 0.032, 0.032, 0.124, 0.20, -1.00, -10),
+    ( 166, 1.706, 0.031, 0.031, 0.116, 0.18, -1.00, -8),
+    ( 176, 1.700, 0.030, 0.030, 0.104, 0.16, -1.00, -6),
+])
+
+# TIER 5c - a second shorter back layer, staggered between the curtain strands, to break the
+# silhouette into points without building up shingle steps.
+_add_locks([
+    (-171, 1.712, 0.026, 0.030, 0.086, 0.34, -0.94, 12),
+    (-161, 1.714, 0.027, 0.030, 0.093, 0.34, -0.94, 14),
+    (-151, 1.715, 0.027, 0.030, 0.094, 0.34, -0.94, 15),
+    (-141, 1.714, 0.027, 0.030, 0.091, 0.34, -0.94, 16),
+    (-131, 1.712, 0.026, 0.030, 0.084, 0.34, -0.94, 17),
+    ( 131, 1.742, 0.026, 0.030, 0.102, 0.34, -0.94, -17),
+    ( 141, 1.744, 0.027, 0.030, 0.110, 0.34, -0.94, -16),
+    ( 151, 1.745, 0.027, 0.030, 0.114, 0.34, -0.94, -15),
+    ( 161, 1.744, 0.027, 0.030, 0.112, 0.34, -0.94, -14),
+    ( 171, 1.742, 0.026, 0.030, 0.104, 0.34, -0.94, -12),
+])
+
+
+def _spike_dir(az, out, up):
+    """Radial-outward direction at azimuth `az` blended with an up/down tilt."""
+    radial = Vector((math.sin(az), -math.cos(az), 0.0))
+    d = radial * out + Vector((0.0, 0.0, 1.0)) * up
+    if d.length < 1e-6:
+        d = Vector((0.0, 0.0, 1.0))
+    return d.normalized()
+
+
+def dome_offset(az, z):
+    """How far the hair dome stands off the skull at (azimuth, z). Mirrors the dome push-out."""
+    edge = cap_boundary_z(az)
+    t = max(0.0, min(1.0, (z - edge) / max(1e-4, HAIR_DOME_Z - edge)))
+    if abs(az) > 1.9:
+        return 0.0062 + 0.0060 * t      # shaved nape band
+    return 0.0100 + 0.0450 * (t ** 1.05)
+
+
+def _hair_surface(az, z):
+    """Point on the OUTER hair-dome surface at (azimuth, z) plus its outward normal.
+
+    Locks must be rooted on this pushed-out surface, not on the bare skull, otherwise the mid-dome
+    locks end up buried inside the dome and the hair reads as a bald cap.
+    """
+    cy, rx, rf, rb = head_section(z)
+    ca, sa = math.sin(az), -math.cos(az)
+    y = cy + (sa * rf if sa < 0 else sa * rb)
+    p = Vector((ca * rx, y, z))
+    d = p - HEAD_CENTER
+    if d.length < 1e-5:
+        d = Vector((0.0, 0.0, 1.0))
+    p = p + d.normalized() * dome_offset(az, z)
+    d2 = p - HEAD_CENTER
+    d2.z *= 0.55
+    if d2.length < 1e-5:
+        d2 = Vector((0.0, 0.0, 1.0))
+    return p, d2.normalized()
 
 
 def build_painted_hair(mats):
     """
-    Checklist #3 & #4 - PAINTED HAIR, NO SCULPTED HAIR CLUMPS:
-    `Hair_PaintedScalp` is built from the skull itself: the head's own polygons above the hairline
-    are duplicated, pushed outward along the radial direction (4 mm at the hairline growing to
-    22 mm at the crown, so the skull can NEVER poke through) and the boundary vertices are snapped
-    onto the exact fringe / undercut curve.
-    All of the design is hand-painted on the 512x512 atlas: the dark green-black hair mass, green
-    strand highlights, the asymmetric swept fringe over the character's left eye, the shaved
-    undercut stubble band and the carved stone-grey SPIRAL / SWIRL curls from the back view.
+    Checklist #3 & #4 - SPIKY PAINTED HAIR:
+    `Hair_PaintedScalp` keeps the skull-derived base dome (the head's own polygons above the
+    hairline, pushed outward, boundary snapped onto the exact fringe/undercut curve) so the skull
+    can never poke through, and adds a radiating fan of chunky wedge locks rooted in the dome.
+    All of the colour design is hand-painted on the atlas: dark green-black mass, green strand
+    highlights, the asymmetric swept fringe, the shaved undercut stubble band and the carved
+    stone-grey SPIRAL curls from the back view.
     """
     head = bpy.data.objects["Body_Head"]
     bm = bmesh.new()
@@ -143,37 +333,156 @@ def build_painted_hair(mats):
     loose = [v for v in bm.verts if not v.link_faces]
     if loose:
         bmesh.ops.delete(bm, geom=loose, context='VERTS')
-    # snap the cut boundary onto the designed hairline
     for v in bm.verts:
         if any(len(e.link_faces) == 1 for e in v.link_edges):
             target = cap_boundary_z(head_azimuth(v.co))
             if abs(v.co.z - target) < 0.06:
                 v.co.z = target
 
-    # push the shell radially outward, with volume growing toward the crown
     for v in bm.verts:
         d = v.co - HEAD_CENTER
         edge = cap_boundary_z(head_azimuth(v.co))
         t = max(0.0, min(1.0, (v.co.z - edge) / max(1e-4, HAIR_CROWN_Z - edge)))
-        off = 0.0070 + 0.0190 * (t ** 1.15)
+        # Extra dome thickness so the skull-crown ring (which the head mesh closes at z=1.740)
+        # does not become a hair-thin sliver where the locks are rooted: that sliver was reading as
+        # a hole straight through the crown.
+        off = 0.0100 + 0.0450 * (t ** 1.05)
         a = abs(head_azimuth(v.co))
         if a > 1.9:
             off = 0.0062 + 0.0060 * t   # shaved nape: tight to the skull but never inside it
         v.co = HEAD_CENTER + d * (1.0 + off / max(1e-4, d.length))
 
-    # UVs: u = azimuth (0 = centre-back seam), v = 0 at that azimuth's own hairline -> 1 at the crown
+    # ---- dome UVs: u = azimuth (0 = centre-back seam), v = hairline -> crown -------------
     u0, v0, u1, v1 = HAIR_TILE_UV
     for f in bm.faces:
         us = [(head_azimuth(l.vert.co) + math.pi) / (2.0 * math.pi) for l in f.loops]
         if max(us) - min(us) > 0.5:
-            us = [0.5] * len(us)
+            # Face straddles the centre-back seam. Unwrap it relative to its first corner instead
+            # of flattening every corner to u=0.5 — that used to pin the entire nape band to the
+            # FRONT texture column, so the shaved undercut never appeared on the model.
+            base = us[0]
+            us = [base + ((un - base + 0.5) % 1.0) - 0.5 for un in us]
+            # Keep inside the hair tile with a 2% margin: clamping to 0/1 sampled the strip of
+            # SKIN painted along the tile edge, which showed as tan patches on the nape.
+            us = [max(0.02, min(0.98, un)) for un in us]
         for l, un in zip(f.loops, us):
             edge = cap_boundary_z(head_azimuth(l.vert.co))
-            vn = (l.vert.co.z - edge) / max(1e-4, HAIR_CROWN_Z - edge)
+            # The dome stops at the skull crown, so its v must be normalised against HAIR_DOME_Z.
+            # Using the taller spike-tip height here squeezed the whole dome into a 2-pixel strip
+            # at the bottom of the atlas tile, which sampled the undercut/stubble rows.
+            vn = (l.vert.co.z - edge) / max(1e-4, HAIR_DOME_Z - edge)
             l[uv_layer].uv = (u0 + (u1 - u0) * un, v0 + (v1 - v0) * max(0.0, min(1.0, vn)))
 
+    # ---- close the skull-crown ring -------------------------------------------------------
+    # The head mesh ends at z=1.740, so the copied dome has an OPEN ring at the very top once it is
+    # pushed outward. Skull-coloured geometry showed through it from behind. Cap it with a small
+    # fan so the hair volume is a closed surface.
+    ring = [v for v in bm.verts if v.co.z > HAIR_DOME_Z - 0.030]
+    if ring:
+        cen = Vector((0.0, 0.0, 0.0))
+        for v in ring:
+            cen += v.co
+        cen /= len(ring)
+        cen.z = max(v.co.z for v in ring) + 0.006
+        cv = bm.verts.new(cen)
+        # order the ring by azimuth so the fan is not a bow-tie
+        ring.sort(key=lambda v: math.atan2(v.co.x, v.co.y))
+        nj = len(ring)
+        for i in range(nj):
+            a, b = ring[i], ring[(i + 1) % nj]
+            try:
+                f = bm.faces.new((a, b, cv))
+            except ValueError:
+                continue
+            for l in f.loops:
+                l[uv_layer].uv = (0.125, 0.985)
+            f.smooth = False
+
+    # ---- chunky wedge locks -------------------------------------------------------------
+    V_ROOT, V_TIP = hair_uv_bands()
+    dome_faces = list(bm.faces)
+
+    # A lock's UVs span u_lock -+ 0.026, and uv_u() returns u0 + (u1-u0)*f with (u1-u0) = 0.23,
+    # so f must stay at least 0.026/0.23 = 0.114 away from 0 and 1 for every corner to land inside
+    # the hair tile. The previous pad of 0.030 left locks at the centre-back seam sampling the
+    # neighbouring SKIN band, which showed as tan wedges on the crown.
+    LOCK_U_PAD = 0.125
+
+    def uv_u(az):
+        f = ((az + math.pi) % (2.0 * math.pi)) / (2.0 * math.pi)
+        f = min(1.0 - LOCK_U_PAD, max(LOCK_U_PAD, f))
+        return u0 + (u1 - u0) * f
+
+    def lock(az_d, z_root, half_w, back_w, length, out, up, twist):
+        """One hair lock: a broad root patch on the dome that tapers to a point.
+
+        The root is a 6-gon (two tangential points plus two rows) and the tip is pulled well off
+        the surface, with a mid-spine vertex so the silhouette gets a crease instead of reading as a
+        smooth pyramid. Long locks therefore read as flat pointed shards, like drawn hair.
+        """
+        az = math.radians(az_d)
+        ang_w = half_w / 0.072          # tangential half-width in radians
+        base = []
+        # ring order: right-lower, right-upper, left-upper, left-lower, centre-lower
+        for (daz, dz, s_) in ((-1.0, 0.000, 1.0), (-0.85, back_w, 0.62),
+                              (0.85, back_w, 0.62), (1.0, 0.000, 1.0),
+                              (0.0, -0.004, 0.40)):
+            a = az + daz * ang_w * s_
+            # clamp against the DOME crown, not the spike-tip height: clamping to HAIR_CROWN_Z
+            # (1.78) let back locks get a taller root than their tip, so they collapsed inside the
+            # dome and the whole nape rendered bare.
+            z = min(HAIR_DOME_Z - 0.006, z_root + dz)
+            p_, n_ = _hair_surface(a, z)
+            base.append(p_ + n_ * 0.002)
+        centre = sum(base, Vector((0.0, 0.0, 0.0))) / len(base)
+        n_c = (centre - HEAD_CENTER)
+        n_c.z *= 0.55
+        n_c.normalize()
+        tdir = _spike_dir(az, out, up)
+        tdir = (Matrix.Rotation(math.radians(twist), 3, n_c) @ tdir).normalized()
+        # Push every lock clear of the dome. A lock that ends flush with the base surface is
+        # invisible, which is exactly what happened to the whole back curtain.
+        tip = centre + tdir * length + n_c * length * 0.42
+        # mid-spine vertex gives the shard a crease down its middle
+        spine = centre + tdir * (length * 0.46) + n_c * (0.010 + length * 0.20)
+
+        vb = [bm.verts.new(p_) for p_ in base]
+        vt = bm.verts.new(tip)
+        vs = bm.verts.new(spine)
+        u_lock = uv_u(az)
+        n_base = len(vb)
+        # root ring -> spine, then spine -> tip
+        for i in range(n_base):
+            j = (i + 1) % n_base
+            try:
+                f = bm.faces.new((vb[i], vb[j], vs))
+            except ValueError:
+                continue
+            for l, (du, vv) in zip(f.loops, ((-0.020, V_ROOT), (0.020, V_ROOT), (0.0, 0.905))):
+                l[uv_layer].uv = (u_lock + du, vv)
+            f.smooth = False
+        for i in range(n_base):
+            j = (i + 1) % n_base
+            try:
+                f = bm.faces.new((vb[i], vs, vt))
+            except ValueError:
+                continue
+            for l, (du, vv) in zip(f.loops, ((-0.020, V_ROOT), (0.0, 0.905), (0.0, V_TIP))):
+                l[uv_layer].uv = (u_lock + du, vv)
+            f.smooth = False
+        try:
+            fb = bm.faces.new(tuple(reversed(vb)))
+            for l in fb.loops:
+                l[uv_layer].uv = (u_lock, V_ROOT - 0.014)
+            fb.smooth = False
+        except ValueError:
+            pass
+
+    for spec in LOCK_SPECS:
+        lock(*spec)
+
     hair_obj = mu.create_mesh_object("Hair_PaintedScalp", bm, "Hair", mat=mats["Mat_Hair"],
-                                     auto_smooth_deg=40.0)
+                                     auto_smooth_deg=None)
     bm.free()
     return hair_obj
 

@@ -188,6 +188,12 @@ def generate_512_atlas():
 
     # Base fills with hand-painted gouache variation
     b_hair   = fill_uv_box(0.00, 0.75, 0.25, 1.00, "#17261E", brush_amp=4, seed=11)
+    # BLEED-PAD: repaint the strips left/right of the hair tile with hair colour. Locks rooted at
+    # the centre-back UV seam sample within a couple of pixels of the tile border, and without this
+    # pad those samples landed on the SKIN / eye tiles and showed as tan patches on the nape.
+    for pad_box in ((0.955, 0.75, 1.00, 1.00), (0.25, 0.75, 0.295, 1.00)):
+        bx = rect_uv_to_pil(pad_box[0], pad_box[1], pad_box[2], pad_box[3], S)
+        arr[bx[1]:bx[3], bx[0]:bx[2]] = hex_rgb("#171B18")
     b_eye    = fill_uv_box(0.25, 0.75, 0.50, 1.00, "#E2A982", brush_amp=2, seed=12)
     b_skin   = fill_uv_box(0.00, 0.50, 0.25, 0.75, "#E2A982", brush_amp=3, seed=13)
     b_band   = fill_uv_box(0.25, 0.50, 0.50, 0.75, "#D9D0BA", brush_amp=5, seed=14)
@@ -241,12 +247,15 @@ def generate_512_atlas():
     def hair_px(u_f, v_f):
         return (hl + hw * u_f, hb - hh * v_f)
 
-    HAIR_DARK   = hex_rgb("#22322A")   # deep green-black hair mass
-    HAIR_MID    = hex_rgb("#2A3E33")
-    HAIR_HI     = hex_rgb("#365040")   # green-slate strand highlights
-    HAIR_HI2    = hex_rgb("#42604C")
-    STUBBLE     = hex_rgb("#413A34")   # warm charcoal-brown stubble (shaved undercut)
-    STUBBLE_DK  = hex_rgb("#2A2521")
+    # Reference-matched hair: a very dark charcoal-green, almost black, with only faint green
+    # sheen on the strand tips. The old palette was far too green/saturated.
+    HAIR_DARK   = hex_rgb("#171B18")   # near-black hair mass
+    HAIR_MID    = hex_rgb("#1E2420")
+    HAIR_HI     = hex_rgb("#2B3830")   # subtle green-slate strand sheen
+    HAIR_HI2    = hex_rgb("#38473C")
+    STUBBLE     = hex_rgb("#6E6252")   # warm grey-brown shaved stubble (must read against the hair)
+    STUBBLE_DK  = hex_rgb("#3E372F")
+    STUBBLE_HI  = hex_rgb("#8A7C68")
     SWIRL_COL   = hex_rgb("#C9BFA9")   # carved lighter-tone swirl
     SKIN_EAR    = hex_rgb("#C58A64")
 
@@ -260,47 +269,136 @@ def generate_512_atlas():
         draw.line([(hl, ht + row), (hr - 1, ht + row)],
                   fill=tuple(min(255, int(c * k)) for c in HAIR_MID))
 
-    # (b) Shaved undercut stubble: the BACK of the head (u < 0.175 or u > 0.825) below v = 0.58
-    #     blends from the hair mass into warm charcoal stubble (v = 0 is that azimuth's hairline).
-    def stubble_top(uf):
-        d_back = min(uf, 1.0 - uf) / 0.175           # 0 at the centre-back seam -> 1 at the temple
-        return 0.30 + 0.30 * (1.0 - d_back) ** 1.3
+    # (b) SHAVED UNDERCUT.
+    #     u = azimuth (0 / 1 = centre back seam, 0.125 = front centreline, 0.0625 / 0.1875 = temples,
+    #     0.25 = character's left temple). The reference shaves the whole nape and both temples below
+    #     a clean line, leaving the swirl on bare skin, and keeps the long mop above it.
+    #     v = 0 at the hairline -> 1 at the crown.
+    def undercut_top(uf):
+        """Height of the undercut boundary: 0 where the hair is long, 1 where it is shaved."""
+        # distance from the centre-back seam, in u (0 at the seam)
+        d_back = min(uf, 1.0 - uf)
+        # the undercut sweeps up steeply behind the ears and is lowest at the centre back
+        band = 0.205                                   # angular half-width of the shaved zone
+        # The reference shaves high at the back (well above the occiput) and sweeps down to the
+        # sideburn in front of the ear, so the boundary is high at the seam and falls toward the
+        # temple. Steeper curve = crisper line when wrapped onto the dome.
+        f = min(1.0, d_back / band)
+        return 0.62 - 0.30 * (f ** 0.55)
 
     for col in range(int(hw)):
         uf = col / max(1.0, hw)
-        if 0.175 <= uf <= 0.825:
+        d_back = min(uf, 1.0 - uf)
+        if d_back > 0.205:                              # front of the head: never shaved
             continue
-        v_top = stubble_top(uf)
+        v_top = undercut_top(uf)
         y0 = int(hb - hh * v_top)
         for y in range(y0, hb):
             f = (y - y0) / max(1.0, (hb - y0))
-            mix = min(1.0, f * 1.5)
-            col_c = tuple(int(HAIR_DARK[k] * (1 - mix) + STUBBLE[k] * mix) for k in range(3))
-            draw.point((hl + col, y), fill=col_c)
-    rng_h = np.random.default_rng(303)
-    for _ in range(1100):
-        uf = float(rng_h.random())
-        if 0.175 <= uf <= 0.825:
-            continue
-        if float(rng_h.random()) > stubble_top(uf):
-            continue
-        draw.point((int(hl + hw * uf), int(hb - hh * float(rng_h.random()))), fill=STUBBLE_DK)
+            mix = min(1.0, 0.35 + f * 1.05)
+            base = tuple(int(HAIR_DARK[k] * (1 - mix) + STUBBLE[k] * mix) for k in range(3))
+            draw.point((hl + col, y), fill=base)
+        # crisp shaved edge: a slightly darker hairline stroke just above the boundary
+        y_edge = max(ht, y0 - 2)
+        draw.line([(hl + col, y_edge), (hl + col, min(hb - 1, y0 + 1))], fill=STUBBLE_DK)
 
-    # (c) Green strand highlights, sweeping up toward the crown
-    for i in range(11):
-        ux = 0.030 + 0.940 * ((i + 0.5) / 11.0)
-        lean = 0.024 * math.sin(i * 1.7)
+    # stubble grain: short follicle flecks over the whole shaved zone
+    rng_h = np.random.default_rng(303)
+    for _ in range(4200):
+        uf = float(rng_h.random())
+        d_back = min(uf, 1.0 - uf)
+        if d_back > 0.205:
+            continue
+        if float(rng_h.random()) > 0.20 + 0.75 * (1.0 - d_back / 0.205):
+            continue
+        x = int(hl + hw * uf)
+        y = int(hb - hh * float(rng_h.random()) * undercut_top(uf))
+        c = STUBBLE_DK if float(rng_h.random()) < 0.5 else STUBBLE_HI
+        draw.point((x, y), fill=c)
+        if float(rng_h.random()) < 0.30:
+            draw.point((x, min(hb - 1, y + 1)), fill=c)
+
+    # carve two shallow grooves that read as combed-back shaved hair
+    for gu in (0.045, 0.078, 0.925, 0.972):
         pts = []
         for k in range(9):
             f = k / 8.0
-            pts.append(hair_px(ux + lean * f * f, 0.34 + 0.58 * f + 0.012 * math.sin(f * 6.0 + i)))
-        draw_smooth_vine(draw, pts, 5.0, 1.1, HAIR_HI)
-    for i in range(6):
-        ux = 0.075 + 0.850 * (i / 5.0)
-        pts = [hair_px(ux, 0.40 + 0.50 * (k / 7.0)) for k in range(8)]
-        draw_smooth_vine(draw, pts, 6.0, 2.2, HAIR_DARK)
+            vv = 0.04 + 0.28 * f
+            pts.append((hl + hw * (gu + 0.010 * math.sin(f * 3.0)), hb - hh * vv))
+        draw_smooth_vine(draw, pts, 2.2, 0.8, STUBBLE_DK)
 
-    # (d) FRINGE locks hanging from the hairline over the brow (front: u 0.30..0.70)
+    # (c) Green strand highlights, sweeping up toward the crown.
+    #     The atlas v axis now serves two consumers: the dome (v 0.76 hairline -> 0.99 crown) and the
+    #     chunky locks (root band v 0.782, tip band v 0.958). Streaks are drawn across the full range
+    #     so a lock blade picks up dark root -> lit tip either way round.
+    # Dense long strand structure: 26 lit strands + 18 dark grooves running the full tile height.
+    for i in range(26):
+        ux = 0.012 + 0.976 * ((i + 0.5) / 26.0)
+        lean = 0.030 * math.sin(i * 1.7) + 0.012 * math.sin(i * 4.1)
+        wdt = 3.4 + 1.8 * ((i * 7) % 5) / 4.0
+        pts = []
+        for k in range(11):
+            f = k / 10.0
+            pts.append(hair_px(ux + lean * f * f, 0.04 + 0.94 * f + 0.008 * math.sin(f * 7.0 + i)))
+        draw_smooth_vine(draw, pts, wdt, 1.1, HAIR_HI)
+    for i in range(18):
+        ux = 0.030 + 0.940 * (i / 17.0)
+        lean = -0.020 * math.sin(i * 2.3)
+        pts = []
+        for k in range(10):
+            f = k / 9.0
+            pts.append(hair_px(ux + lean * f * f, 0.02 + 0.96 * f))
+        draw_smooth_vine(draw, pts, 4.6, 1.8, HAIR_DARK)
+    # short accent strands: the broken, layered look of drawn hair
+    rng_s = np.random.default_rng(919)
+    for _ in range(340):
+        ux = float(rng_s.random())
+        v0 = float(rng_s.random()) * 0.80
+        ln = 0.06 + 0.20 * float(rng_s.random())
+        pts = [(hair_px(ux + 0.006 * math.sin(k * 0.9), v0 + ln * (k / 5.0))) for k in range(6)]
+        col = HAIR_HI if float(rng_s.random()) < 0.55 else HAIR_DARK
+        draw_smooth_vine(draw, pts, 2.6, 0.9, col)
+
+    # (c2) LOCK TIP BAND (v 0.90..0.99): every lock samples this strip near its point, so it must be
+    #      the LIGHT end of the hair. A warm green sheen here is what makes the spikes read as hair
+    #      catching the light rather than flat dark triangles.
+    TIP_LIT = hex_rgb("#4A5A4C")     # lit lock tip: the light-catching end of every spike
+    # NOTE: PIL y grows downward while UV v grows upward, so v -> y = hb - hh*v.
+    # v 0.88..1.00 is the TOP strip of the tile = y 0..hb-hh*0.88.
+    tip_y = int(hb - hh * 0.880)
+    for y in range(ht, tip_y):
+        f = (tip_y - y) / max(1.0, (tip_y - ht))
+        mix = min(1.0, (f ** 1.15) * 1.35)
+        col_c = tuple(int(HAIR_MID[k] * (1 - mix) + TIP_LIT[k] * mix) for k in range(3))
+        draw.line([(hl, y), (hr - 1, y)], fill=col_c)
+    # scattered lit strands inside the tip band
+    rng_t = np.random.default_rng(707)
+    for _ in range(320):
+        uf = float(rng_t.random())
+        vv = 0.875 + 0.120 * float(rng_t.random())
+        x = int(hl + hw * uf)
+        y = int(hb - hh * vv)
+        ln = 3 + int(9 * float(rng_t.random()))
+        draw.line([(x, y), (x, y - ln)], fill=HAIR_HI2, width=1)
+    for _ in range(140):
+        uf = float(rng_t.random())
+        vv = 0.880 + 0.115 * float(rng_t.random())
+        x = int(hl + hw * uf)
+        y = int(hb - hh * vv)
+        ln = 2 + int(5 * float(rng_t.random()))
+        draw.line([(x, y), (x, y - ln)], fill=HAIR_DARK, width=1)
+    # and a darker root band right where the locks are welded to the dome (v 0.700..0.790)
+    root_hi = int(hb - hh * 0.700)
+    root_lo = int(hb - hh * 0.790)
+    for y in range(root_lo, min(hb, root_hi)):
+        f = (y - root_lo) / max(1.0, (root_hi - root_lo))
+        mix = min(1.0, f)
+        col_c = tuple(int(HAIR_DARK[k] * (0.72 + 0.28 * mix)) for k in range(3))
+        draw.line([(hl, y), (hr - 1, y)], fill=col_c)
+
+    # (d) FRINGE locks hanging from the hairline over the brow (front: u 0.30..0.70).
+    #     These are painted on the DOME band, so they read as the dark under-layer behind the
+    #     sculpted fringe blades.
     def sweep_of(uf):
         s_ = 0.20 * math.exp(-(((uf - 0.630) / 0.045) ** 2))    # long lock over the LEFT eye
         s_ += 0.11 * math.exp(-(((uf - 0.505) / 0.040) ** 2))   # centre forelock
@@ -313,24 +411,15 @@ def generate_512_atlas():
         edge.append((uf, 0.10 + sweep_of(uf) * (0.80 + 0.20 * math.cos((uf - 0.50) * 70.0))))
     poly = [hair_px(0.300, 0.00), hair_px(0.700, 0.00)] + [hair_px(u, v) for (u, v) in reversed(edge)]
     draw.polygon(poly, fill=HAIR_DARK)
-    for k in range(19):
-        uf = 0.305 + 0.390 * (k / 18.0)
-        base = 0.10 + sweep_of(uf) * 0.95
-        a0 = hair_px(uf - 0.012, base + 0.05)
-        a1 = hair_px(uf + 0.013, base + 0.05)
-        tip = hair_px(uf + 0.004, base - 0.055 - 0.022 * (k % 3))
-        draw.polygon([a0, a1, tip], fill=HAIR_MID)
-    for k in range(9):
-        uf = 0.33 + 0.34 * (k / 8.0)
-        draw_smooth_vine(draw, [hair_px(uf, 0.55), hair_px(uf + 0.006, 0.44), hair_px(uf + 0.012, 0.34)],
-                         3.6, 1.0, HAIR_HI)
 
-    # (e) Carved stone-grey SPIRAL / SWIRL curls on the shaved undercut (matches the Back View!)
+    # (e) Carved stone-grey SPIRAL / SWIRL curls on the shaved undercut (matches the Back View!).
+    #     These sit on the shaved band, i.e. low v at the back-of-head azimuths.
     for su, sv, rad, turns, sdeg, dsg in [
-        (0.070, 0.345, 0.040, 1.35, 190, 1),
-        (0.135, 0.385, 0.030, 1.25, 10, -1),
-        (0.055, 0.235, 0.024, 1.20, 170, 1),
-        (0.930, 0.360, 0.032, 1.30, 20, -1),
+        (0.035, 0.180, 0.055, 1.35, 190, 1),
+        (0.100, 0.330, 0.042, 1.25, 10, -1),
+        (0.062, 0.090, 0.034, 1.20, 170, 1),
+        (0.952, 0.190, 0.048, 1.30, 20, -1),
+        (0.905, 0.320, 0.036, 1.20, 340, -1),
     ]:
         cx_s, cy_s = hair_px(su, sv)
         draw_spiral_tendril(draw, cx_s, cy_s, hw * rad, turns, sdeg, dsg, 3.0, SWIRL_COL, leaf_tip=True)
@@ -617,6 +706,17 @@ def generate_512_atlas():
 
     # Downsample cleanly from 1024x1024 to 512x512 (strictly <= 512x512 per Low-Poly Constraints!)
     final_im = im.resize((ATLAS_SIZE, ATLAS_SIZE), Image.Resampling.LANCZOS)
+    # FINAL hair bleed-pad. Locks rooted on the centre-back UV seam sample a few pixels outside the
+    # hair tile; those strips must be hair-coloured, otherwise they pick up the SKIN / eye tiles and
+    # show as tan patches at the nape. Done last so no later tile paint can overwrite it.
+    fd = ImageDraw.Draw(final_im)
+    hair_left = int(round(ATLAS_SIZE * 0.955))
+    hair_r0 = int(round(ATLAS_SIZE * 0.245))
+    hair_r1 = int(round(ATLAS_SIZE * 0.302))
+    top = 0
+    bot = int(round(ATLAS_SIZE * (1.0 - 0.750)))
+    fd.rectangle([hair_left, top, ATLAS_SIZE - 1, bot], fill=hex_rgb("#171B18"))
+    fd.rectangle([hair_r0, top, hair_r1, bot], fill=hex_rgb("#171B18"))
     final_im.save(ATLAS_PATH)
     print(f"Saved shared hand-painted {ATLAS_SIZE}x{ATLAS_SIZE} atlas: {ATLAS_PATH}")
     return ATLAS_PATH

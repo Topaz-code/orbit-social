@@ -50,11 +50,11 @@ def optimize_bandages_for_budget(mats):
         rings = []
         for bi in range(n_steps + 1):
             frac = bi / n_steps
-            t = 0.47 + 0.53 * frac
+            t = 0.52 + 0.48 * frac
             c = arm_centerline_point(sign, t)
             tang = arm_centerline_point(sign, min(1.0, t + 0.03)) - arm_centerline_point(sign, max(0.0, t - 0.03))
-            r_base_x = 0.0435 * (1.0 - frac) + 0.0265 * frac
-            r_base_y = 0.0410 * (1.0 - frac) + 0.0220 * frac
+            r_base_x = 0.0425 * (1.0 - frac) + 0.0265 * frac
+            r_base_y = 0.0400 * (1.0 - frac) + 0.0220 * frac
             ridge = 0.0020 if (bi % 2 == 1) else 0.0005
             c_tilted = c + Vector((0.0, 0.0, 0.0025 * math.sin(bi * 1.2)))
             rings.append(make_oriented_limb_ring(c_tilted, tang, r_base_x + ridge, r_base_y + ridge, n=8))

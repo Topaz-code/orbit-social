@@ -3,7 +3,7 @@
 Run with:  /tmp/run_bpy.sh inohamata_character/scripts/tools/build_package.py
 
 Reads the 3x3 close-up board plus the final showcase, writes:
-  renders/phase7_fix_three_issues.png   (hair / shoulder / pants->calf, current revision)
+  renders/phase7_fix_six_issues.png   (hair / shoulder / pants->calf, current revision)
   exports/Inohamata_Chronicles_3D_Character_Package.zip
 """
 import os
@@ -35,9 +35,10 @@ for i, (pim, label) in enumerate(zip(PANELS, LABELS)):
     top = 44 + max(0, (TILE - ph) // 2)
     out.paste(pim.crop((0, 0, TILE, min(ph, TILE))), (i * TILE, top))
     d.text((i * TILE + 8, 16), label, fill=(240, 230, 190))
-fix_board = f"{ROOT}/renders/phase7_fix_three_issues.png"
-out.save(fix_board)
-print("saved", fix_board, out.size)
+fix_board = f"{ROOT}/renders/phase7_fix_six_issues.png"
+# NOTE: the six-panel evidence board is produced by scripts/tools/issueboard.py; do not regenerate
+# or crop it here or the arm/neck/legs panels get truncated.
+print("evidence board:", fix_board, os.path.exists(fix_board))
 
 FILES = [
     ("exports/inohamata_shinobi.blend", "inohamata_shinobi.blend"),
@@ -46,8 +47,9 @@ FILES = [
     ("exports/phase7_audit_report.json", "phase7_audit_report.json"),
     ("renders/phase7_final_showcase.png", "renders/phase7_final_showcase.png"),
     ("renders/phase7_checkpoint_final_ortho.png", "renders/phase7_checkpoint_final_ortho.png"),
-    ("renders/phase7_fix_three_issues.png", "renders/phase7_fix_three_issues.png"),
+    ("renders/phase7_fix_six_issues.png", "renders/phase7_fix_six_issues.png"),
     ("renders/phase7_closeup_board.png", "renders/phase7_closeup_board.png"),
+    ("renders/phase7_hair_vs_reference.png", "renders/phase7_hair_vs_reference.png"),
     ("renders/phase6_checkpoint_textured_ortho.png", "renders/phase6_checkpoint_textured_ortho.png"),
 ]
 

@@ -39,7 +39,7 @@ def hex_to_rgba(hex_str, alpha=1.0):
 
 PALETTE_HEX = {
     "Mat_Skin":       "#E2A982",
-    "Mat_Hair":       "#17261E",
+    "Mat_Hair":       "#171B18",
     "Mat_Eyes":       "#8FAF6B",
     "Mat_Tunic":      "#4C5A36",
     "Mat_DarkCloth":  "#26262B",

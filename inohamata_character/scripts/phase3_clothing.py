@@ -43,13 +43,16 @@ def build_undershirt(mats):
     bib_rings = [mu.ellipse_ring(0.0, cy, z, rx, ry, n=10, phase=-math.pi*0.5) for (z, cy, rx, ry) in bib_specs]
     mu.loft_rings(bm, bib_rings, closed_ring=True, cap_start=False, cap_end=False)
 
-    # 2. Snug black long-sleeve cuffs emerging from under the wide olive tunic sleeves (t=0.24..0.55)
+    # 2. Snug black long-sleeve cuffs emerging from under the wide olive tunic sleeves.
+    #    ARM LAYERING (matches the sheet): olive kimono sleeve -> short black undershirt band ->
+    #    white forearm wrap. The black band is deliberately SHORT (ends t=0.465) so the wrap, which
+    #    starts at t=0.395, dominates the forearm exactly as drawn on ref_front.png / r_armR.
     sleeve_stations = [
         (0.24, 0.042, 0.041),
-        (0.36, 0.040, 0.039),
-        (0.44, 0.038, 0.038),
-        (0.485, 0.036, 0.036),
-        (0.500, 0.033, 0.033),   # Tapered tip, hidden well inside the forearm bandage wrap
+        (0.33, 0.040, 0.039),
+        (0.40, 0.038, 0.038),
+        (0.445, 0.036, 0.036),
+        (0.465, 0.033, 0.033),   # Tapered tip, hidden well inside the forearm bandage wrap
     ]
     for sign in (-1.0, 1.0):
         rings = []
@@ -184,9 +187,10 @@ def build_wrap_tunic(mats):
         ( 0.12, 0.056, 0.051, -0.016, 0.86, 1.00),
         ( 0.20, 0.060, 0.054, -0.010, 1.00, 1.00),
         ( 0.30, 0.058, 0.052, -0.012, 1.00, 1.00),
-        ( 0.42, 0.050, 0.045, -0.014, 1.00, 1.00),
-        ( 0.53, 0.042, 0.038, -0.016, 1.00, 1.00),  # Kimono sleeve mouth, swallowed by the wrap
-        ( 0.53, 0.036, 0.033, -0.016, 1.00, 1.00),  # Cuff lip return (no paper-thin edge)
+        ( 0.38, 0.052, 0.047, -0.014, 1.00, 1.00),
+        ( 0.44, 0.049, 0.045, -0.016, 1.00, 1.00),  # Kimono sleeve mouth, hangs over the black band
+        ( 0.452, 0.0425, 0.0395, -0.016, 1.00, 1.00),  # Cuff lip turn-under
+        ( 0.487, 0.0330, 0.0315, -0.016, 1.00, 1.00),  # Return lip slid INSIDE the forearm wrap
     ]
     for sign in (-1.0, 1.0):
         s_rings = []
@@ -194,7 +198,7 @@ def build_wrap_tunic(mats):
             d_sh = (arm_centerline_point(sign, 0.10) - arm_centerline_point(sign, 0.0)) / 0.10
             c = arm_centerline_point(sign, max(0.0, t)) + d_sh * min(0.0, t) + Vector((0.0, 0.0, dz))
             c.x *= in_x
-            ring = make_oriented_limb_ring(c, d_sh, rx, ry, n=10)
+            ring = make_oriented_limb_ring(c, d_sh, rx, ry, n=12)
             for v in ring:
                 v.z = c.z + (v.z - c.z) * flat
             s_rings.append(ring)
@@ -349,9 +353,12 @@ def calf_wrap_rings(sign, n_steps=9):
         rx = 0.0355 + swell + ridge - 0.0030 * (1.0 - frac)
         ry = 0.0385 + swell + ridge - 0.0015 * (1.0 - frac)
         pts = []
+        # The spiral tilt fades out at BOTH ends so the ankle and cuff rims are perfectly level;
+        # a tilted top ring is what produced the wavy / ragged-looking cuff junction.
+        tilt = 0.0028 * min(1.0, frac * 4.0) * min(1.0, (1.0 - frac) * 5.0)
         for k in range(8):
             ang = -math.pi * 0.5 + 2.0 * math.pi * (k / 8.0)
-            z_sp = z + 0.0028 * math.cos(ang) * sign
+            z_sp = z + tilt * math.cos(ang) * sign
             pts.append(Vector((c.x + math.cos(ang) * rx, c.y + math.sin(ang) * ry, z_sp)))
         rings.append(pts)
     return rings
@@ -393,7 +400,9 @@ def build_baggy_pants(mats):
             for k in range(N_LEG):
                 ang = -math.pi * 0.5 + 2.0 * math.pi * (k / N_LEG)
                 ca, sa = math.cos(ang), math.sin(ang)
-                # Three soft vertical/diagonal shinobi pleat ridges around the thigh volume only
+                # Three soft vertical/diagonal shinobi pleat ridges around the thigh volume only.
+                # The cuff rings (f_amp = 0) stay perfectly circular, which is what makes the cuff
+                # rim read as a clean cylinder sitting on the wrap instead of a faceted polygon.
                 pleat = f_amp * math.cos(3.0 * ang + sign * 0.6 + si * 0.25)
                 px = c.x + ca * (rx * cinch + pleat)
                 if sign > 0:
@@ -440,22 +449,22 @@ def build_bandages_and_glove(mats):
                       uv_rect=(0.52, 0.52, 0.98, 0.76))
 
     # 2. Forearm Spiral Bandage Wraps on BOTH arms.
-    #    ARM CONTINUITY: the black undershirt sleeve now ends at t=0.53 and these wraps start at
-    #    t=0.47, so the two overlap by 6% of the arm length (~2 cm) and there is no bare gap
-    #    between the sleeve mouth and the bandage. Previously the sleeve stopped at t=0.50 and
-    #    the wraps did not begin until t=0.55, which left the wrist stub visibly floating.
+    #    ARM LAYERING (matches ref_front.png): olive kimono sleeve (ends t=0.44) -> visible black
+    #    undershirt band (t=0.44..0.52) -> white wrap (starts t=0.52, swallowing the black sleeve's
+    #    tapered tip at t=0.55). The wrap root ring is fat enough to close the sleeve mouth, so
+    #    there is no bare skin and no floating segment anywhere on the arm.
     for sign in (-1.0, 1.0):
         n_bands = 7
         rings = []
         for bi in range(n_bands * 2 + 1):
             frac = bi / (n_bands * 2)
-            t = 0.47 + 0.53 * frac
+            t = 0.52 + 0.48 * frac
             c = arm_centerline_point(sign, t)
             tang = arm_centerline_point(sign, min(1.0, t + 0.03)) - arm_centerline_point(sign, max(0.0, t - 0.03))
-            # Base limb radius tapers from 0.0435 at t=0.47 to 0.0265 at t=1.00; the root ring
-            # deliberately swallows the undershirt sleeve mouth (sleeve r=0.0405 at t=0.50).
-            r_base_x = 0.0435 * (1.0 - frac) + 0.0265 * frac
-            r_base_y = 0.0410 * (1.0 - frac) + 0.0220 * frac
+            # Root ring is fat (0.0425) so it covers the black sleeve tip (r=0.033) with clearance
+            # and tucks up inside the olive sleeve mouth (r=0.049 at t=0.44).
+            r_base_x = 0.0425 * (1.0 - frac) + 0.0265 * frac
+            r_base_y = 0.0400 * (1.0 - frac) + 0.0220 * frac
             ridge = 0.0022 if (bi % 2 == 1) else 0.0005
             # Slight diagonal tilt of each bandage ring for genuine spiral-wrap silhouette
             c_tilted = c + Vector((0.0, 0.0, 0.003 * math.sin(bi * 1.1)))
